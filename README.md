@@ -1,36 +1,91 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Scheduler
 
-## Getting Started
+Personal productivity app — daily schedule emails powered by Gemini, task management, and reply-to-reschedule via IMAP.
 
-First, run the development server:
+## Stack
+
+Next.js 14 · TypeScript · Tailwind · Prisma (SQLite) · Gemini · Nodemailer (SMTP) · ImapFlow · node-cron
+
+## Features
+
+- **Admin** — add users by email (no password); welcome email sent automatically
+- **Users** — sign in with email only (admin-added users); admins use email + password
+- **Schedule** — pick task + date/time, send AI-generated daily digest email
+- **Tasks** — CRUD with priority, estimated minutes, due dates
+- **Reply loop** — user replies to schedule email → IMAP poll → Gemini parses intent → updated schedule emailed back
+- **Settings** — wake/sleep time, role, interests, tone preference
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd ai-scheduler
+npm install
+cp .env.example .env   # or create .env manually
+npx prisma db push
+npm run seed:admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### `.env`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_URL` | SQLite path, e.g. `file:./dev.db` |
+| `GEMINI_API_KEY` | Google Gemini API key |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Outgoing email (Gmail app password) |
+| `IMAP_HOST` / `IMAP_PORT` / `IMAP_USER` / `IMAP_PASS` | Incoming email for reply polling |
+| `NEXT_PUBLIC_APP_URL` | App URL, e.g. `http://localhost:3000` |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Admin login credentials |
+| `USER_ID` | Legacy scripts only (optional) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Gmail: use an [App Password](https://support.google.com/accounts/answer/185833) for `SMTP_PASS` and `IMAP_PASS` (quote values with spaces).
 
-## Learn More
+## Run
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# Terminal 1 — web app
+npm run dev:clean
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Terminal 2 — digest cron (5:30 AM) + reply polling (every 5 min)
+npm run scheduler
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [http://localhost:3000](http://localhost:3000)
 
-## Deploy on Vercel
+| Route | Access |
+|-------|--------|
+| `/login` | Email-first login |
+| `/schedule` | Send & track schedule emails |
+| `/tasks` | Manage tasks |
+| `/settings` | User preferences |
+| `/admin` | Admin only — add users |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Default admin** (after `seed:admin`): `admin@localhost` / `admin123`
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Dev server on port 3000 |
+| `npm run dev:clean` | Kill port 3000, clear `.next`, start dev |
+| `npm run scheduler` | Cron digest + IMAP reply polling |
+| `npm run seed:admin` | Create/update admin from `.env` |
+| `npx tsx scripts/send-digest-now.ts` | Send digest manually |
+| `npx tsx scripts/poll-once.ts` | Run IMAP reply poll once |
+| `npx tsx scripts/process-reply-now.ts` | Process a specific pending reply |
+
+## Flow
+
+1. Admin adds user email → welcome email sent
+2. User logs in with email → `/schedule`
+3. User enters **task** + **date/time** → schedule email sent via Gemini
+4. User replies to email (e.g. change wake time) → scheduler picks up reply → updated plan emailed back
+
+## Project layout
+
+```
+app/           Pages & API routes
+lib/           auth, db, gemini, email, imap
+prisma/        schema + SQLite db
+scripts/       scheduler, seed, manual tools
+components/    Nav, TaskCard
+```
