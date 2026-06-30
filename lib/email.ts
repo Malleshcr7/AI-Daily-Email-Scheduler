@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { getEmailFromAddress } from "@/lib/email-template";
 
 let transporter: Transporter | null = null;
 
@@ -31,13 +32,8 @@ export async function sendEmail(
   inReplyTo?: string,
   references?: string
 ): Promise<string> {
-  const from = process.env.EMAIL_FROM ?? process.env.SMTP_USER;
-  if (!from) {
-    throw new Error("EMAIL_FROM or SMTP_USER must be configured");
-  }
-
   const mailOptions: nodemailer.SendMailOptions = {
-    from,
+    from: getEmailFromAddress(),
     to,
     subject,
     html,

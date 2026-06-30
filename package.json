@@ -3,16 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
-    "dev:clean": "bash scripts/kill-dev-port.sh 3000 && rm -rf .next && next dev -p 3000",
+    "dev": "tsx scripts/dev.ts",
+    "dev:next": "next dev -p 3000",
+    "dev:clean": "bash scripts/kill-dev-port.sh 3000 && rm -rf .next && tsx scripts/dev.ts",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "scheduler": "tsx scripts/run-scheduler.ts",
-    "seed:admin": "tsx scripts/seed-admin.ts"
+    "seed:admin": "tsx scripts/seed-admin.ts",
+    "test:groundsearch": "tsx scripts/test-groundsearch.ts",
+    "test:gemini-lite": "tsx scripts/test-gemini-3.1-flash-lite.ts"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.24.1",
+    "@google/genai": "^2.7.0",
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^3.0.3",
     "imapflow": "^1.3.4",

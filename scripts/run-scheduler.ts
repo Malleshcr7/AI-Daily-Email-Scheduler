@@ -32,5 +32,9 @@ cron.schedule("*/5 * * * *", async () => {
   }
 });
 
-console.log("Scheduler started (digest: 5:30 AM daily, replies: every 5 min)");
+console.log("Scheduler started (digest: 5:30 AM daily, inbox poll: every 5 min)");
 console.log(`Digest target: ${baseUrl}/api/send-digest`);
+console.log(`Wake keyword: ${process.env.ARISE_KEYWORD ?? "arise"} (no AI)`);
+console.log(
+  `Gemini: ${process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite"} | RPM ${process.env.GEMINI_RPM ?? "15"} TPM ${process.env.GEMINI_TPM ?? "250000"} RPD ${process.env.GEMINI_RPD ?? "500"} | Search RPD ${process.env.GEMINI_SEARCH_RPD ?? "1500"}`
+);

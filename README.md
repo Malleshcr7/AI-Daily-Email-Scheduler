@@ -1,91 +1,151 @@
 # AI Scheduler
 
-Personal productivity app — daily schedule emails powered by Gemini, task management, and reply-to-reschedule via IMAP.
+AI Scheduler is a personal productivity app that turns tasks and user preferences into AI-generated schedule emails. It includes email-first login, admin-managed users, task management, scheduled digests, and an IMAP reply loop for updating plans from email.
 
-## Stack
+## Tech Stack
 
-Next.js 14 · TypeScript · Tailwind · Prisma (SQLite) · Gemini · Nodemailer (SMTP) · ImapFlow · node-cron
+- Next.js 14 App Router
+- React 18 and TypeScript
+- Tailwind CSS
+- Prisma with SQLite
+- Google Gemini via `@google/genai`
+- Nodemailer for SMTP email
+- ImapFlow for inbound email polling
+- node-cron for background scheduling
 
 ## Features
 
-- **Admin** — add users by email (no password); welcome email sent automatically
-- **Users** — sign in with email only (admin-added users); admins use email + password
-- **Schedule** — pick task + date/time, send AI-generated daily digest email
-- **Tasks** — CRUD with priority, estimated minutes, due dates
-- **Reply loop** — user replies to schedule email → IMAP poll → Gemini parses intent → updated schedule emailed back
-- **Settings** — wake/sleep time, role, interests, tone preference
+- Admin dashboard for adding users by email
+- Email-only login for admin-created users
+- Admin password login seeded from environment variables
+- Task CRUD with priority, estimates, due dates, and status
+- Schedule generation from a task, date, time, and profile preferences
+- AI-generated schedule and digest emails
+- Reply-to-reschedule flow through IMAP polling
+- `arise` email keyword trigger for sending a registered user their schedule
+- User settings for wake time, sleep time, role, interests, skills, and tone
 
-## Setup
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- npm
+- A Gemini API key
+- SMTP and IMAP credentials for the mailbox used by the app
+
+### Install
 
 ```bash
-cd ai-scheduler
 npm install
-cp .env.example .env   # or create .env manually
+```
+
+Create a local `.env` file in the project root. A minimal development setup looks like this:
+
+```bash
+DATABASE_URL="file:./dev.db"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+
+GEMINI_API_KEY="your-gemini-api-key"
+GEMINI_MODEL="gemini-3.1-flash-lite"
+GEMINI_RESEARCH_MODEL="gemini-2.5-flash"
+
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_USER="your-mailbox@gmail.com"
+SMTP_PASS="your-app-password"
+EMAIL_FROM="your-mailbox@gmail.com"
+EMAIL_FROM_NAME="AI Scheduler"
+
+IMAP_HOST="imap.gmail.com"
+IMAP_PORT="993"
+IMAP_USER="your-mailbox@gmail.com"
+IMAP_PASS="your-app-password"
+IMAP_POLL_MINUTES="2"
+ARISE_KEYWORD="arise"
+
+ADMIN_EMAIL="admin@localhost"
+ADMIN_PASSWORD="admin123"
+SESSION_SECRET="replace-this-in-production"
+```
+
+For Gmail, use an app password for `SMTP_PASS` and `IMAP_PASS`. Quote app passwords if they contain spaces.
+
+### Database
+
+```bash
 npx prisma db push
 npm run seed:admin
 ```
 
-### `.env`
+The default seeded admin is `admin@localhost` / `admin123` unless `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set.
 
-| Variable | Description |
-|----------|-------------|
-| `DATABASE_URL` | SQLite path, e.g. `file:./dev.db` |
-| `GEMINI_API_KEY` | Google Gemini API key |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Outgoing email (Gmail app password) |
-| `IMAP_HOST` / `IMAP_PORT` / `IMAP_USER` / `IMAP_PASS` | Incoming email for reply polling |
-| `NEXT_PUBLIC_APP_URL` | App URL, e.g. `http://localhost:3000` |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Admin login credentials |
-| `USER_ID` | Legacy scripts only (optional) |
-
-Gmail: use an [App Password](https://support.google.com/accounts/answer/185833) for `SMTP_PASS` and `IMAP_PASS` (quote values with spaces).
-
-## Run
+### Run Locally
 
 ```bash
-# Terminal 1 — web app
-npm run dev:clean
+npm run dev
+```
 
-# Terminal 2 — digest cron (5:30 AM) + reply polling (every 5 min)
+Open [http://localhost:3000](http://localhost:3000).
+
+`npm run dev` starts both the Next.js dev server and the IMAP watcher. To run only the web app:
+
+```bash
+npm run dev:next
+```
+
+To run the scheduled background jobs separately:
+
+```bash
 npm run scheduler
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+## Available Scripts
 
-| Route | Access |
-|-------|--------|
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Next.js on port 3000 and the IMAP watcher |
+| `npm run dev:next` | Start only the Next.js dev server |
+| `npm run dev:clean` | Kill port 3000, remove `.next`, and start dev mode |
+| `npm run build` | Build the production app |
+| `npm run start` | Start the production server |
+| `npm run lint` | Run Next.js linting |
+| `npm run scheduler` | Run daily digest cron and inbox polling |
+| `npm run seed:admin` | Create or update the admin user |
+| `npm run test:groundsearch` | Test Gemini grounding/search behavior |
+| `npm run test:gemini-lite` | Test the configured Gemini lite model |
+
+## App Routes
+
+| Route | Purpose |
+| --- | --- |
 | `/login` | Email-first login |
-| `/schedule` | Send & track schedule emails |
-| `/tasks` | Manage tasks |
-| `/settings` | User preferences |
-| `/admin` | Admin only — add users |
+| `/schedule` | Generate and send schedules |
+| `/tasks` | Manage user tasks |
+| `/settings` | Edit user preferences |
+| `/admin` | Admin-only user management |
 
-**Default admin** (after `seed:admin`): `admin@localhost` / `admin123`
+## Email Flow
 
-## Scripts
+1. Admin adds a user email.
+2. The user receives a welcome email and can log in with that email.
+3. The user creates tasks and sends a generated schedule email.
+4. The user can reply to a schedule email with changes.
+5. The scheduler polls IMAP, parses the reply with Gemini, updates the schedule, and emails the result back.
+6. A registered user can email the app mailbox with the `ARISE_KEYWORD` to receive their schedule.
 
-| Command | Purpose |
-|---------|---------|
-| `npm run dev` | Dev server on port 3000 |
-| `npm run dev:clean` | Kill port 3000, clear `.next`, start dev |
-| `npm run scheduler` | Cron digest + IMAP reply polling |
-| `npm run seed:admin` | Create/update admin from `.env` |
-| `npx tsx scripts/send-digest-now.ts` | Send digest manually |
-| `npx tsx scripts/poll-once.ts` | Run IMAP reply poll once |
-| `npx tsx scripts/process-reply-now.ts` | Process a specific pending reply |
+## Project Structure
 
-## Flow
-
-1. Admin adds user email → welcome email sent
-2. User logs in with email → `/schedule`
-3. User enters **task** + **date/time** → schedule email sent via Gemini
-4. User replies to email (e.g. change wake time) → scheduler picks up reply → updated plan emailed back
-
-## Project layout
-
+```text
+app/          Next.js pages, layouts, and API routes
+components/   Shared React components
+lib/          Auth, database, Gemini, email, IMAP, and digest helpers
+prisma/       Prisma schema and local SQLite database
+scripts/      Development, scheduler, seed, debug, and manual run scripts
 ```
-app/           Pages & API routes
-lib/           auth, db, gemini, email, imap
-prisma/        schema + SQLite db
-scripts/       scheduler, seed, manual tools
-components/    Nav, TaskCard
-```
+
+## Notes
+
+- Local SQLite database files are ignored by Git.
+- Runtime state files for inbound processing and Gemini quota tracking are ignored by Git.
+- Do not commit `.env` files or email/API credentials.
